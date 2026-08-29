@@ -22,7 +22,7 @@ if (!/^\d+\.\d+\.\d+$/.test(packageJson.version))
   failures.push(`version must be exact semver, got ${packageJson.version}`);
 if (packageJson.type !== "module") failures.push("package must be ESM");
 if (packageJson.license !== "MIT") failures.push("license must be MIT");
-if (packageJson.bin?.["fenn-mcp"] !== "./dist/cli.js") failures.push("bin fenn-mcp must point at ./dist/cli.js");
+if (packageJson.bin?.["fenn-mcp"] !== "dist/cli.js") failures.push("bin fenn-mcp must point at dist/cli.js");
 if (packageJson.repository?.url !== "git+https://github.com/fenn-chat/fenn-mcp.git")
   failures.push("repository url must match the GitHub repo exactly (trusted publishing)");
 if (packageJson.publishConfig?.access !== "public" || packageJson.publishConfig?.provenance !== true)

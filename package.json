@@ -27,7 +27,7 @@
     "node": ">=22.22.3"
   },
   "bin": {
-    "fenn-mcp": "./dist/cli.js"
+    "fenn-mcp": "dist/cli.js"
   },
   "exports": {
     ".": {
