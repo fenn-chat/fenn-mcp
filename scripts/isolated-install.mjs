@@ -1,7 +1,7 @@
 // Packs the package, installs the tarball into a throwaway directory, and exercises the installed CLI
 // and MCP server there — with the keyring disabled and no token, so nothing on the machine is touched.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -24,12 +24,15 @@ function npm(args, cwd) {
   return execFileSync("npm", args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-// Build explicitly and pack with scripts disabled: npm merges lifecycle output into stdout, which breaks --json.
+// Build explicitly, pack with scripts disabled into the isolated directory, and find the tarball on disk:
+// the shape of `npm pack --json` output differs between npm releases, so it is never parsed here.
 execFileSync("npm", ["run", "build", "--silent"], { cwd: source, env, stdio: "ignore" });
-const pack = JSON.parse(
-  npm(["pack", source, "--json", "--ignore-scripts", "--pack-destination", isolated], isolated),
-)[0];
-const tarball = join(isolated, pack.filename);
+npm(["pack", source, "--ignore-scripts", "--pack-destination", isolated], isolated);
+const tarballs = readdirSync(isolated).filter((name) => name.endsWith(".tgz"));
+if (tarballs.length !== 1)
+  throw new Error(`expected one tarball in ${isolated}, found ${tarballs.join(", ") || "none"}`);
+const tarball = join(isolated, tarballs[0]);
+const pack = JSON.parse(readFileSync(join(source, "package.json"), "utf8"));
 writeFileSync(
   join(isolated, "package.json"),
   JSON.stringify({ name: "fenn-mcp-isolated", private: true, type: "module" }),
