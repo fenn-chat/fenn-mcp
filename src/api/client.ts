@@ -140,9 +140,14 @@ export class FennClient {
 
   private async request(method: "GET" | "POST", path: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
     signal?.throwIfAborted();
-    const requestSignal = signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)])
-      : AbortSignal.timeout(this.timeoutMs);
+    // A referenced timer (unlike AbortSignal.timeout, whose timer is unref'd) so the timeout
+    // always fires even when nothing else keeps the event loop alive.
+    const timeout = new AbortController();
+    const timer = setTimeout(
+      () => timeout.abort(new DOMException(`timeout after ${this.timeoutMs} ms`, "TimeoutError")),
+      this.timeoutMs,
+    );
+    const requestSignal = signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal;
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.token}`,
       Accept: "application/json",
@@ -150,6 +155,7 @@ export class FennClient {
     if (body !== undefined) headers["Content-Type"] = "application/json";
 
     let response: Response;
+    let text: string;
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
@@ -157,13 +163,15 @@ export class FennClient {
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: requestSignal,
       });
+      text = await response.text();
     } catch (error) {
       if (signal?.aborted) throw error;
       const reason = error instanceof Error ? this.redact(error.message) : "unknown network error";
       throw new Error(`Could not reach Fenn at ${this.baseUrl}: ${reason}`);
+    } finally {
+      clearTimeout(timer);
     }
 
-    const text = await response.text();
     let parsed: unknown = null;
     if (text) {
       try {
