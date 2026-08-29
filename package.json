@@ -1,0 +1,73 @@
+{
+  "name": "@fenn-chat/mcp-server",
+  "version": "0.1.0",
+  "description": "Read-only Fenn MCP server for Claude Code and other stdio MCP clients: location, conversations, messages, and calendars.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Fenn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fenn-chat/fenn-mcp.git"
+  },
+  "homepage": "https://github.com/fenn-chat/fenn-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/fenn-chat/fenn-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "claude-code",
+    "fenn",
+    "location",
+    "calendar",
+    "chat"
+  ],
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "bin": {
+    "fenn-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "lint": "biome ci .",
+    "format": "biome format --write .",
+    "test": "tsc -p tsconfig.test.json && node --test \".test-dist/src/**/*.test.js\" \".test-dist/test/**/*.test.js\"",
+    "mcp:validate": "npm run build && node scripts/validate-package.mjs && node scripts/mcp-smoke.mjs",
+    "pack:check": "node scripts/check-tarball.mjs",
+    "pack:install": "node scripts/isolated-install.mjs",
+    "scan:secrets": "node scripts/scan-repo.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run mcp:validate && npm run pack:check && npm run pack:install && npm run scan:secrets",
+    "prepack": "npm run build && node scripts/validate-package.mjs"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.6.0",
+    "@modelcontextprotocol/client": "^2.0.0",
+    "@modelcontextprotocol/server": "^2.0.0",
+    "@napi-rs/keyring": "^1.3.0",
+    "commander": "15.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.11",
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.2"
+  }
+}

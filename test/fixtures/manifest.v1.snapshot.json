@@ -1,0 +1,87 @@
+{
+  "version": "v1",
+  "tools": [
+    {
+      "name": "list_conversations",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "integer", "minimum": 1, "maximum": 20 },
+          "member_name": { "type": "string", "minLength": 1, "maxLength": 100 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_conversation_messages",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "before": { "type": "string", "format": "date-time" },
+          "after": { "type": "string", "format": "date-time" }
+        },
+        "required": ["conversation_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "search_messages",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "conversation_id": {
+            "anyOf": [{ "type": "string", "const": "all" }, { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" }],
+            "default": "all"
+          },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50 }
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_conversation_member_locations",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "anyOf": [{ "type": "string", "const": "all" }, { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" }],
+            "default": "all"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_member_location_history",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "member_user_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+          "from": { "type": "string", "format": "date-time" },
+          "to": { "type": "string", "format": "date-time" }
+        },
+        "required": ["member_user_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_calendar_events",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mode": { "type": "string", "enum": ["next", "date_range"] },
+          "count": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "conversation_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" }
+        },
+        "required": ["mode"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
