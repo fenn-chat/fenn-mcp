@@ -59,6 +59,12 @@ function describe(status: number, code: string, message?: string, retryAfterSeco
       return `Fenn is temporarily unavailable (${code}); retry shortly.`;
     case "forbidden":
       return "The Fenn account cannot access that conversation or person.";
+    case "insufficient_scope":
+      return 'This token is read-only and cannot send messages. Create a token with send access in Fenn → Profile → Remote access (choose "Read & send messages"), then run `fenn-mcp rotate`.';
+    case "conflict":
+      return `Fenn refused the send${message ? `: ${message}` : ""}. Use a new idempotency_key for a different message.`;
+    case "writes_disabled":
+      return "Sending messages through Fenn remote access is temporarily disabled; reads still work.";
     case "not_found":
       return "That conversation or person is not reachable through this Fenn account.";
     case "unknown_tool":
@@ -132,6 +138,11 @@ export class FennClient {
   callTool(name: string, params: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
     if (!/^[a-z][a-z0-9_]{0,63}$/.test(name)) throw new Error(`Invalid Fenn tool name: ${name}`);
     return this.request("POST", `/api/v1/tools/${name}`, params, signal);
+  }
+
+  /** `POST /api/v1/messages` — the one write, available to tokens with send access only. */
+  sendMessage(params: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
+    return this.request("POST", "/api/v1/messages", params, signal);
   }
 
   private redact(value: string): string {
@@ -211,11 +222,23 @@ export class FennClient {
   }
 }
 
+export const SEND_SCOPE = "account.write";
+
+export interface AccountSummary {
+  scope: string;
+  locationAvailable: boolean;
+  /** Whether the token may send messages (`capabilities` includes `send_messages`, or the scope says so). */
+  canSend: boolean;
+}
+
 /** The only fields of `GET /api/v1/me` that setup and doctor ever surface. */
-export function summarizeAccount(value: unknown): { scope: string; locationAvailable: boolean } {
+export function summarizeAccount(value: unknown): AccountSummary {
   const record = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  const scope = typeof record.scope === "string" ? record.scope : TOKEN_SCOPE;
+  const capabilities = Array.isArray(record.capabilities) ? record.capabilities : [];
   return {
-    scope: typeof record.scope === "string" ? record.scope : TOKEN_SCOPE,
+    scope,
     locationAvailable: record.location !== null && record.location !== undefined,
+    canSend: capabilities.includes("send_messages") || scope === SEND_SCOPE,
   };
 }

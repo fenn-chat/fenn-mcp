@@ -1,6 +1,7 @@
 // Validates the compiled stdio server with the official MCP client, without any token or keychain access:
 // - initialize succeeds and stderr stays empty at startup
-// - tools/list returns exactly the seven Fenn tools with schemas matching the sanitized v1 fixture
+// - tools/list returns exactly the eight Fenn tools; the six forwarded reads match the sanitized v1 fixture,
+//   the seven reads are annotated read-only, and the send requires user interaction
 // - a tool call before setup returns an isError result that points at `fenn-mcp setup`
 // - invalid input is rejected locally (isError) before any network access
 // - every byte the server writes to stdout is a JSON-RPC message
@@ -19,6 +20,7 @@ const EXPECTED = [
   "fenn_get_member_locations",
   "fenn_get_member_location_history",
   "fenn_get_calendar_events",
+  "fenn_send_message",
 ];
 const SERVER_NAMES = {
   fenn_list_conversations: "list_conversations",
@@ -62,7 +64,12 @@ const names = tools.map((tool) => tool.name);
 if (JSON.stringify(names) !== JSON.stringify(EXPECTED)) failures.push(`tools/list returned ${names.join(", ")}`);
 const fixture = JSON.parse(readFileSync(resolve("test/fixtures/manifest.v1.snapshot.json"), "utf8"));
 for (const tool of tools) {
-  if (tool.annotations?.readOnlyHint !== true) failures.push(`${tool.name} is not annotated read-only`);
+  const isSend = tool.name === "fenn_send_message";
+  if (tool.annotations?.readOnlyHint !== !isSend) failures.push(`${tool.name} has the wrong readOnlyHint`);
+  if (isSend && tool._meta?.["anthropic/requiresUserInteraction"] !== true)
+    failures.push("fenn_send_message must require user interaction");
+  if (!isSend && tool._meta?.["anthropic/requiresUserInteraction"] !== undefined)
+    failures.push(`${tool.name} must not require user interaction`);
   if (tool.inputSchema?.additionalProperties !== false) failures.push(`${tool.name} allows additional properties`);
   const serverName = SERVER_NAMES[tool.name];
   if (!serverName) continue;

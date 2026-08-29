@@ -160,14 +160,56 @@ test("bad configuration and tool names fail locally", () => {
   assert.throws(() => new FennClient({ token: FAKE_TOKEN }).callTool("../etc", {}), /Invalid Fenn tool name/);
 });
 
-test("summarizeAccount keeps only scope and a location boolean", () => {
+test("summarizeAccount keeps only scope, a location boolean, and whether the token can send", () => {
   assert.deepEqual(summarizeAccount({ uid: "u", name: "n", scope: "account.read", location: { lat: 1 } }), {
     scope: "account.read",
     locationAvailable: true,
+    canSend: false,
   });
   assert.deepEqual(summarizeAccount({ scope: "account.read", location: null }), {
     scope: "account.read",
     locationAvailable: false,
+    canSend: false,
   });
-  assert.deepEqual(summarizeAccount(null), { scope: "account.read", locationAvailable: false });
+  assert.deepEqual(summarizeAccount(null), { scope: "account.read", locationAvailable: false, canSend: false });
+  assert.equal(summarizeAccount({ scope: "account.write", location: null }).canSend, true);
+  assert.equal(summarizeAccount({ scope: "account.read", capabilities: ["read", "send_messages"] }).canSend, true);
+});
+
+test("sendMessage posts to /api/v1/messages and the write-specific errors are explained without the token", async () => {
+  const { fetchImpl, calls } = stubFetch(201, {
+    messageId: "m1",
+    conversationId: "c1",
+    sentAt: "2026-08-29T00:00:00.000Z",
+  });
+  const result = await new FennClient({ token: FAKE_TOKEN, fetch: fetchImpl }).sendMessage({
+    conversation_id: "c1",
+    text: "hi",
+  });
+  assert.deepEqual(result, { messageId: "m1", conversationId: "c1", sentAt: "2026-08-29T00:00:00.000Z" });
+  assert.equal(calls[0]?.url, `${DEFAULT_BASE_URL}/api/v1/messages`);
+  assert.equal(calls[0]?.init.method, "POST");
+  assert.equal(calls[0]?.init.body, JSON.stringify({ conversation_id: "c1", text: "hi" }));
+
+  const cases: Array<[number, string, RegExp]> = [
+    [403, "insufficient_scope", /read-only.*rotate/],
+    [409, "conflict", /idempotency_key/],
+    [503, "writes_disabled", /temporarily disabled/],
+  ];
+  for (const [status, code, expected] of cases) {
+    const failing = stubFetch(status, { error: code, message: `denied ${FAKE_TOKEN}` });
+    await assert.rejects(
+      new FennClient({ token: FAKE_TOKEN, fetch: failing.fetchImpl }).sendMessage({
+        conversation_id: "c1",
+        text: "hi",
+      }),
+      (error: unknown) => {
+        assert.ok(error instanceof FennApiError);
+        assert.equal(error.code, code);
+        assert.match(error.message, expected);
+        assert.equal(error.message.includes(FAKE_TOKEN), false);
+        return true;
+      },
+    );
+  }
 });

@@ -11,11 +11,18 @@ export const EXAMPLE_PROMPTS = [
 ] as const;
 
 export const INTRO_NOTE =
-  "This gives Claude read-only access to your Fenn account: your location and history, conversations, messages, " +
-  "and calendars, plus whatever other people share with you in Fenn. Their sharing choices are enforced by Fenn; " +
-  "nothing here can write to Fenn.\n\n" +
+  "This gives Claude access to your Fenn account: your location and history, conversations, messages, and " +
+  "calendars, plus whatever other people share with you in Fenn. Their sharing choices are enforced by Fenn. " +
+  "With a read-only token nothing here can write to Fenn; with a token that has send access, Claude can also send " +
+  "messages as you — and asks you before each one.\n\n" +
   "Create a token in Fenn → Profile → Remote access → + Create token. It is shown once; deleting it there revokes " +
   "access immediately.";
+
+export function sendCapabilityLine(canSend: boolean): string {
+  return canSend
+    ? "Can send messages: yes (Claude asks before every send)"
+    : "Can send messages: no (read-only token; mint one with send access to enable fenn_send_message)";
+}
 
 export const TOKEN_PROMPT = "Paste the token from Fenn → Profile → Remote access";
 
@@ -75,12 +82,15 @@ export function manualRecovery(previousEntry: RegisteredServer | null, backend: 
 
 export function approvalNote(): string {
   return (
-    "Claude Code asks before using a tool the first time; the seven Fenn tools appear as mcp__fenn__fenn_me, " +
+    "Claude Code asks before using a tool the first time; the eight Fenn tools appear as mcp__fenn__fenn_me, " +
     "mcp__fenn__fenn_list_conversations, and so on. Use /mcp inside Claude Code to see the server, and restart any " +
     "open Claude Code session so it picks up the new server."
   );
 }
 
-export function examplePromptsLine(): string {
-  return `Try: ${EXAMPLE_PROMPTS.map((prompt) => `“${prompt}”`).join(", ")}.`;
+export const SEND_EXAMPLE_PROMPT = "Tell Alex on Fenn that I'm running ten minutes late";
+
+export function examplePromptsLine(canSend = false): string {
+  const prompts = canSend ? [...EXAMPLE_PROMPTS, SEND_EXAMPLE_PROMPT] : [...EXAMPLE_PROMPTS];
+  return `Try: ${prompts.map((prompt) => `“${prompt}”`).join(", ")}.`;
 }

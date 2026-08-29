@@ -11,6 +11,7 @@ const EXPECTED_TOOLS = [
   "fenn_get_member_locations",
   "fenn_get_member_location_history",
   "fenn_get_calendar_events",
+  "fenn_send_message",
 ];
 
 const root = process.cwd();
@@ -42,7 +43,8 @@ if (api.PACKAGE_VERSION !== packageJson.version)
   failures.push(`PACKAGE_VERSION ${api.PACKAGE_VERSION} differs from package.json ${packageJson.version}`);
 if (JSON.stringify(api.FENN_TOOL_NAMES) !== JSON.stringify(EXPECTED_TOOLS))
   failures.push(`tool names differ: ${api.FENN_TOOL_NAMES}`);
-if (api.FENN_TOOL_COUNT !== 7) failures.push("FENN_TOOL_COUNT must be 7");
+if (api.FENN_TOOL_COUNT !== 8) failures.push("FENN_TOOL_COUNT must be 8");
+if (api.FENN_TOOLS.filter((tool) => tool.readOnly).length !== 7) failures.push("exactly seven tools must be read-only");
 for (const tool of api.FENN_TOOLS) {
   if (tool.inputSchema.type !== "object" || tool.inputSchema.additionalProperties !== false)
     failures.push(`${tool.name} schema is not a strict object`);
@@ -55,5 +57,5 @@ if (failures.length) {
   process.exit(1);
 }
 process.stdout.write(
-  `Package metadata and compiled entries are valid (${packageJson.name}@${packageJson.version}, 7 tools).\n`,
+  `Package metadata and compiled entries are valid (${packageJson.name}@${packageJson.version}, ${api.FENN_TOOL_COUNT} tools).\n`,
 );

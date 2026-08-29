@@ -28,13 +28,19 @@ test("a healthy installation reports every check without secrets or personal dat
   assert.equal(report.registration.claudeStatus, "connected");
   assert.deepEqual(report.registration.envKeys, []);
   assert.equal(report.server.starts, true);
-  assert.equal(report.server.toolCount, 7);
+  assert.equal(report.server.toolCount, 8);
   assert.equal(report.server.exactlySevenTools, true);
   assert.equal(report.server.verifySource, "registered");
   assert.equal(report.fennMe, "ok");
-  assert.deepEqual(report.fennMeDetail, { scope: "account.read", locationAvailable: true, retryAfterSeconds: null });
+  assert.deepEqual(report.fennMeDetail, {
+    scope: "account.read",
+    locationAvailable: true,
+    canSend: false,
+    retryAfterSeconds: null,
+  });
   assert.deepEqual(report.remediation, []);
-  assert.match(formatDoctorText(report), /tools: 7\/7 \(exact: yes\)/);
+  assert.match(formatDoctorText(report), /tools: 8\/8 \(exact: yes\)/);
+  assert.match(formatDoctorText(report), /can send messages: no/);
 });
 
 test("an unconfigured installation gets remediation and the local package is verified", async () => {
@@ -85,10 +91,10 @@ test("token problems map to revoked, rate_limited, error, malformed env, and ski
 test("wrong tool counts, latest pins, foreign entries, and missing Claude are diagnosed", async () => {
   const six = makeDeps({ storedToken: FAKE_TOKEN });
   six.claude.seed("fenn", PINNED);
-  six.verifier.toolNames = six.verifier.toolNames.slice(0, 6).concat(["fenn_extra"]);
+  six.verifier.toolNames = six.verifier.toolNames.slice(0, 7).concat(["fenn_extra"]);
   const sixReport = await collectDoctorReport(six, {});
   assert.equal(sixReport.server.exactlySevenTools, false);
-  assert.deepEqual(sixReport.server.missing, ["fenn_get_calendar_events"]);
+  assert.deepEqual(sixReport.server.missing, ["fenn_send_message"]);
   assert.deepEqual(sixReport.server.unexpected, ["fenn_extra"]);
 
   const latest = makeDeps({ storedToken: FAKE_TOKEN });

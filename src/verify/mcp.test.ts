@@ -20,7 +20,7 @@ test("resolveVerifyTarget prefers the registered entry and falls back to the spe
   assert.deepEqual(resolveVerifyTarget(null, spec), { command: "npx", args: [...spec.args], source: "pinned" });
 });
 
-test("the real verifier spawns this package and finds exactly seven tools without touching the keychain", async () => {
+test("the real verifier spawns this package and finds exactly eight tools without touching the keychain", async () => {
   const verifier = new StdioMcpVerifier({ expectedTools: FENN_TOOL_NAMES, env: { FENN_TOKEN: "should-be-stripped" } });
   const result = await verifier.verify(
     { command: process.execPath, args: [cli, "serve"], source: "local" },
@@ -38,7 +38,7 @@ test("a server with six tools fails verification and a missing command reports a
     { timeoutMs: 30_000 },
   );
   assert.equal(six.ok, false);
-  assert.deepEqual(six.missing, ["fenn_get_calendar_events"]);
+  assert.deepEqual(six.missing, ["fenn_get_calendar_events", "fenn_send_message"]);
   assert.deepEqual(six.unexpected, []);
   const missing = await verifier.verify(
     { command: "definitely-not-a-real-executable-fenn", args: [], source: "local" },

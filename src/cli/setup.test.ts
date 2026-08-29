@@ -40,6 +40,8 @@ test("fresh setup stores the token, registers the pinned command, verifies, and 
   assertNoSecret(transcript, FAKE_TOKEN, SAMPLE_ME.uid, SAMPLE_ME.name, "latitude");
   assert.match(transcript, /Scope: account\.read/);
   assert.match(transcript, /Location data available: yes/);
+  assert.match(transcript, /Can send messages: no/);
+  assert.doesNotMatch(transcript, /running ten minutes late/);
   assert.match(
     transcript,
     /claude mcp add --scope user --transport stdio fenn -- npx -y @fenn-chat\/mcp-server@0\.1\.0 serve/,
@@ -47,6 +49,22 @@ test("fresh setup stores the token, registers the pinned command, verifies, and 
   assert.match(transcript, /Where am I right now\?/);
   assert.match(transcript, /calendar tomorrow\?/);
   assert.match(transcript, /mcp__fenn__fenn_me/);
+});
+
+test("a send-capable token is reported and gets a send example prompt", async () => {
+  const { fetchImpl } = routeFetch({
+    "/api/v1/me": {
+      status: 200,
+      body: { ...SAMPLE_ME, scope: "account.write", capabilities: ["read", "send_messages"] },
+    },
+  });
+  const deps = makeDeps({ answers: [FAKE_TOKEN, true], fetch: fetchImpl });
+  const outcome = await runSetup(deps, { mode: "setup" });
+  assert.equal(outcome.status, "completed");
+  assert.match(deps.prompter.transcript, /Scope: account\.write/);
+  assert.match(deps.prompter.transcript, /Can send messages: yes \(Claude asks before every send\)/);
+  assert.match(deps.prompter.transcript, /running ten minutes late/);
+  assertNoSecret(deps.prompter.transcript, FAKE_TOKEN, SAMPLE_ME.uid, SAMPLE_ME.name);
 });
 
 test("--yes skips only the final confirmation", async () => {

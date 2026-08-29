@@ -11,7 +11,7 @@ Any client that launches stdio servers can use:
   "mcpServers": {
     "fenn": {
       "command": "npx",
-      "args": ["-y", "@fenn-chat/mcp-server@0.1.0", "serve"]
+      "args": ["-y", "@fenn-chat/mcp-server@0.2.0", "serve"]
     }
   }
 }
@@ -19,7 +19,7 @@ Any client that launches stdio servers can use:
 
 - Claude Desktop: `claude_desktop_config.json` → `mcpServers`.
 - Cursor: `~/.cursor/mcp.json` or the project's `.cursor/mcp.json`.
-- MCP Inspector: `npx @modelcontextprotocol/inspector npx -y @fenn-chat/mcp-server@0.1.0 serve`.
+- MCP Inspector: `npx @modelcontextprotocol/inspector npx -y @fenn-chat/mcp-server@0.2.0 serve`.
 
 Pin the version as shown; the first launch downloads it once.
 
@@ -28,11 +28,13 @@ Pin the version as shown; the first launch downloads it once.
 1. `FENN_TOKEN` in the server's environment, when set. A malformed value is reported as an error; it never falls back to the credential store.
 2. Otherwise the OS credential store entry written by `fenn-mcp setup` (service `fenn-mcp`, account `fenn-remote-access-token`).
 
-To store a token without Claude Code, run `npx @fenn-chat/mcp-server@0.1.0 setup` anyway: it validates the token but stops before storing anything if `claude` is missing. In that case use `FENN_TOKEN`, or install Claude Code temporarily. (Storing without Claude Code is planned.)
+To store a token without Claude Code, run `npx @fenn-chat/mcp-server@0.2.0 setup` anyway: it validates the token but stops before storing anything if `claude` is missing. In that case use `FENN_TOKEN`, or install Claude Code temporarily. (Storing without Claude Code is planned.)
 
 `FENN_TOKEN` is meant for CI and headless hosts. Be aware that a client configuration file containing `"env": {"FENN_TOKEN": "…"}` stores the token in plain text; prefer exporting it in the process environment that starts the client, and revoke it in Fenn when you are done.
 
 Until a token is available, the server still starts and lists its tools; every tool call returns an error that explains how to configure it.
+
+`fenn_send_message` is the one tool that changes anything. It carries the MCP annotation `readOnlyHint: false` and `_meta["anthropic/requiresUserInteraction"]`; clients other than Claude Code ignore that key, so apply your client's own confirmation policy to it. It only works with a token minted with send access.
 
 ## Diagnostics
 

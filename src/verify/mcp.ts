@@ -36,7 +36,7 @@ export interface StdioVerifierOptions {
 
 /**
  * Spawns the server exactly as an MCP client would, completes the MCP handshake, and compares
- * `tools/list` with the expected seven names. The child never sees the Fenn token and never
+ * `tools/list` with the expected tool names. The child never sees the Fenn token and never
  * touches the OS credential store, so verification is side-effect free.
  */
 export class StdioMcpVerifier implements McpVerifier {

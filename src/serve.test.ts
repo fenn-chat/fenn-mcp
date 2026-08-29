@@ -61,7 +61,7 @@ test("serve writes only JSON-RPC to stdout, nothing to stderr at startup, and ex
   );
   for (const message of parsed) assert.equal(message.jsonrpc, "2.0");
   const list = parsed.find((message) => message.id === 2);
-  assert.equal(list?.result?.tools?.length, 7);
+  assert.equal(list?.result?.tools?.length, 8);
   const call = parsed.find((message) => message.id === 3);
   assert.equal(call?.result?.isError, true);
   assert.equal(run.stderr.split("\n").filter((line) => line.includes("[fenn-mcp]")).length, 1, run.stderr);

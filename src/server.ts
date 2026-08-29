@@ -14,9 +14,11 @@ export function createFennServer(options: FennServerOptions): McpServer {
     {
       capabilities: { tools: {} },
       instructions:
-        "Read-only access to the Fenn account owner's location, conversations, messages, and calendars. " +
-        "Other people's data is limited to what they share with the owner in Fenn. Start with fenn_me and " +
-        'fenn_list_conversations to learn ids; prefer a specific conversation_id over "all" to save quota.',
+        "Access to the Fenn account owner's location, conversations, messages, and calendars — read-only, except " +
+        "fenn_send_message, which sends as the owner and works only with a token that has send access (fenn_me " +
+        "reports `capabilities`). Other people's data is limited to what they share with the owner in Fenn. Start " +
+        'with fenn_me and fenn_list_conversations to learn ids; prefer a specific conversation_id over "all" to ' +
+        "save quota; always show the user the exact text before sending a message.",
     },
   );
   registerFennTools(server, options);

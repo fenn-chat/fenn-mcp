@@ -2,13 +2,13 @@
 
 ## Data access
 
-Fenn tokens used by this server have only the `account.read` scope. There is no Fenn mutation tool, and the server exposes no resources, prompts, sampling, roots, filesystem, or shell capabilities. Fenn's API rechecks conversation membership and each person's location, history, and calendar sharing choices server-side on every request; nobody's data is exposed beyond what they share with the account owner.
+Fenn tokens are minted as read-only (`account.read`) or with send access (`account.write`). With a read-only token the server can change nothing. With a send token the one write is `fenn_send_message` (`POST /api/v1/messages`): a plain-text message as the owner, into a conversation the owner is a member of, capped by Fenn at 100 sends per day, recorded with an `origin` marker, and switchable off server-side without touching reads. The tool is annotated as not read-only and requires user interaction, so Claude Code confirms every send. The server exposes no resources, prompts, sampling, roots, filesystem, or shell capabilities. Fenn's API rechecks conversation membership and each person's location, history, and calendar sharing choices server-side on every request; nobody's data is exposed beyond what they share with the account owner.
 
 API reads update Fenn's internal token last-used timestamp and quota accounting. The server adds no analytics, crash reporting, or telemetry.
 
 ## Token handling
 
-- Create and revoke tokens in **Fenn → Profile → Remote access**. Tokens never expire; deleting one revokes it immediately.
+- Create and revoke tokens in **Fenn → Profile → Remote access**, choosing Read-only or Read & send messages. Tokens never expire; deleting one revokes it immediately. Mint a send token only for an agent you want to be able to speak as you.
 - `fenn-mcp setup` and `fenn-mcp rotate` accept the token only through a masked interactive prompt. There is no positional argument, no `--token` option, and no configuration file.
 - The token is stored only in the operating-system credential store (macOS Keychain, Windows Credential Manager, Linux Secret Service) under service `fenn-mcp`, account `fenn-remote-access-token`, through `@napi-rs/keyring`. The package never enumerates other credentials and never falls back to a plain-text file.
 - The `claude` CLI is executed without a shell and never receives the token in arguments or environment; the registration written to `~/.claude.json` contains no environment values.

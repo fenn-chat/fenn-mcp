@@ -1,4 +1,4 @@
-import { FennApiError, FennClient, isTokenShaped, summarizeAccount } from "../api/client.js";
+import { type AccountSummary, FennApiError, FennClient, isTokenShaped, summarizeAccount } from "../api/client.js";
 import type { RegisteredServer } from "../claude/config.js";
 import {
   describeEntry,
@@ -110,7 +110,7 @@ export async function runSetup(deps: CommandDeps, options: SetupOptions): Promis
   // S1 — token: reuse a working stored token in setup mode, otherwise prompt (masked, never echoed).
   let token: string | undefined;
   let credentialAction: CredentialAction = previousToken === null ? "created" : "replaced";
-  let summary: { scope: string; locationAvailable: boolean } | undefined;
+  let summary: AccountSummary | undefined;
   if (!rotate && previousToken !== null) {
     const spinner = prompter.spinner();
     spinner.start("Checking the stored Fenn token");
@@ -155,7 +155,7 @@ export async function runSetup(deps: CommandDeps, options: SetupOptions): Promis
     }
   }
   prompter.note(
-    `Authentication: OK\nScope: ${summary.scope}\nLocation data available: ${summary.locationAvailable ? "yes" : "no"}`,
+    `Authentication: OK\nScope: ${summary.scope}\nLocation data available: ${summary.locationAvailable ? "yes" : "no"}\n${messages.sendCapabilityLine(summary.canSend)}`,
     "Fenn account",
   );
 
@@ -182,7 +182,7 @@ export async function runSetup(deps: CommandDeps, options: SetupOptions): Promis
     if (proceed === CANCELLED || !proceed) return cancelled("Setup cancelled.");
   }
   if (credentialAction === "kept" && registrationAction === "unchanged") {
-    prompter.outro(`Everything is already configured. ${messages.examplePromptsLine()}`);
+    prompter.outro(`Everything is already configured. ${messages.examplePromptsLine(summary.canSend)}`);
     return { status: "completed", credentialAction, registrationAction, locationAvailable: summary.locationAvailable };
   }
 
@@ -214,7 +214,7 @@ export async function runSetup(deps: CommandDeps, options: SetupOptions): Promis
     }
 
     const spinner = prompter.spinner();
-    spinner.start("Starting the registered server to verify its seven tools (the first run may download the package)");
+    spinner.start("Starting the registered server to verify its eight tools (the first run may download the package)");
     const registered = await deps.claude.readUserScopeEntry(FENN_SERVER_NAME);
     const result = await deps.verifier.verify(resolveVerifyTarget(registered.entry, spec));
     if (!result.ok) {
@@ -253,10 +253,11 @@ export async function runSetup(deps: CommandDeps, options: SetupOptions): Promis
   // S8 — done.
   const done = [
     `Authentication: OK · scope ${summary.scope} · location data ${summary.locationAvailable ? "available" : "not reported"}`,
+    messages.sendCapabilityLine(summary.canSend),
     messages.approvalNote(),
   ];
   if (rotate) done.push("Now delete the old token in Fenn → Profile → Remote access.");
   prompter.note(done.join("\n\n"), "All set");
-  prompter.outro(messages.examplePromptsLine());
+  prompter.outro(messages.examplePromptsLine(summary.canSend));
   return { status: "completed", credentialAction, registrationAction, locationAvailable: summary.locationAvailable };
 }

@@ -4,6 +4,18 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-08-29
+
+### Added
+
+- `fenn_send_message`: sends a plain-text message as the account owner through `POST /api/v1/messages`. It works only with a token minted with send access (`account.write`); read-only tokens get an error that explains how to mint one. The tool is annotated as not read-only and carries `anthropic/requiresUserInteraction`, so Claude Code asks before every send. An optional `idempotency_key` makes retries safe.
+- `setup` and `doctor` report whether the stored token can send messages (`fennMeDetail.canSend`).
+
+### Changed
+
+- The server now exposes eight tools (seven read-only plus the send); `FENN_TOOL_COUNT` is 8.
+- New Fenn error codes are explained: `insufficient_scope`, `conflict`, `writes_disabled`.
+
 ## [0.1.0] - 2026-08-28
 
 ### Added

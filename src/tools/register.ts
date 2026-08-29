@@ -18,7 +18,7 @@ export interface FennToolDeps {
   log?: (line: string) => void;
 }
 
-/** Every Fenn tool is read-only, idempotent, and scoped to the owner's account. */
+/** The seven read tools: read-only, idempotent, scoped to the owner's account. */
 export const READ_ONLY_ANNOTATIONS: ToolAnnotations = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -26,10 +26,30 @@ export const READ_ONLY_ANNOTATIONS: ToolAnnotations = {
   openWorldHint: false,
 };
 
+/** The send: it creates a message other people see, so it is neither read-only nor idempotent by itself. */
+export const SEND_ANNOTATIONS: ToolAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false,
+};
+
+/**
+ * Claude Code honours this key by asking the user on every call, even in modes that
+ * auto-approve other tools; other clients ignore it and fall back to their own policy.
+ */
+export const REQUIRES_USER_INTERACTION_META = { "anthropic/requiresUserInteraction": true } as const;
+
 async function callFenn(spec: FennToolSpec, client: FennClient, args: unknown, signal: AbortSignal): Promise<unknown> {
-  if (spec.serverName === null) return client.me(signal);
   const params = typeof args === "object" && args !== null ? (args as Record<string, unknown>) : {};
-  return client.callTool(spec.serverName, params, signal);
+  switch (spec.operation.kind) {
+    case "me":
+      return client.me(signal);
+    case "tool":
+      return client.callTool(spec.operation.serverName, params, signal);
+    case "send_message":
+      return client.sendMessage(params, signal);
+  }
 }
 
 export function registerFennTools(server: McpServer, deps: FennToolDeps): void {
@@ -43,7 +63,8 @@ export function registerFennTools(server: McpServer, deps: FennToolDeps): void {
         title: spec.title,
         description: spec.description,
         inputSchema: fromJsonSchema<Record<string, unknown>>(spec.inputSchema as unknown as JsonSchemaType),
-        annotations: { title: spec.title, ...READ_ONLY_ANNOTATIONS },
+        annotations: { title: spec.title, ...(spec.readOnly ? READ_ONLY_ANNOTATIONS : SEND_ANNOTATIONS) },
+        ...(spec.readOnly ? {} : { _meta: { ...REQUIRES_USER_INTERACTION_META } }),
       },
       async (args, ctx) => {
         const signal = ctx.mcpReq.signal;

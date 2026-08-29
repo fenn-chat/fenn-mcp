@@ -7,6 +7,7 @@ import { FENN_TOOL_NAMES, FENN_TOOLS } from "./api/schemas.js";
 import { MemoryCredentialProvider } from "./credentials/provider.js";
 import { TokenResolver } from "./credentials/resolve.js";
 import { createFennServer } from "./server.js";
+import { REQUIRES_USER_INTERACTION_META } from "./tools/register.js";
 
 async function connect(options: {
   env?: NodeJS.ProcessEnv;
@@ -33,7 +34,7 @@ function text(result: Awaited<ReturnType<Client["callTool"]>>): string {
   return first && first.type === "text" ? first.text : "";
 }
 
-test("initialize succeeds and tools/list returns exactly the seven tools with verbatim schemas", async () => {
+test("initialize succeeds and tools/list returns exactly the eight tools with verbatim schemas", async () => {
   const { client } = await connect({});
   assert.equal(client.getServerVersion()?.name, "fenn");
   const { tools } = await client.listTools();
@@ -47,10 +48,23 @@ test("initialize succeeds and tools/list returns exactly the seven tools with ve
     assert.deepEqual(tool.inputSchema, JSON.parse(JSON.stringify(spec.inputSchema)));
     assert.equal(tool.title, spec.title);
     assert.equal(tool.description, spec.description);
-    assert.equal(tool.annotations?.readOnlyHint, true);
+    assert.equal(tool.annotations?.readOnlyHint, spec.readOnly);
     assert.equal(tool.annotations?.destructiveHint, false);
     assert.equal(tool.annotations?.openWorldHint, false);
+    if (spec.readOnly) {
+      assert.equal(tool._meta?.["anthropic/requiresUserInteraction"], undefined);
+    } else {
+      assert.deepEqual(tool._meta, REQUIRES_USER_INTERACTION_META, `${tool.name} must require confirmation`);
+      assert.equal(tool.annotations?.idempotentHint, false);
+    }
   }
+  assert.equal(
+    tools
+      .filter((tool) => tool.annotations?.readOnlyHint === false)
+      .map((tool) => tool.name)
+      .join(","),
+    "fenn_send_message",
+  );
   await client.close();
 });
 
@@ -65,6 +79,7 @@ test("every tool is invocable through the MCP client and sends the right Fenn re
     fenn_get_member_locations: {},
     fenn_get_member_location_history: { member_user_id: "u_1" },
     fenn_get_calendar_events: { mode: "next", count: 3 },
+    fenn_send_message: { conversation_id: "conv_1", text: "hello", idempotency_key: "req-1" },
   };
   for (const spec of FENN_TOOLS) {
     const result = await client.callTool({ name: spec.name, arguments: inputs[spec.name] ?? {} });
@@ -73,11 +88,15 @@ test("every tool is invocable through the MCP client and sends the right Fenn re
     const call = calls.at(-1);
     assert.ok(call);
     assert.equal((call.init.headers as Record<string, string>).Authorization, `Bearer ${FAKE_TOKEN}`);
-    if (spec.serverName === null) {
+    if (spec.operation.kind === "me") {
       assert.equal(call.url, "https://fenn.chat/api/v1/me");
       assert.equal(call.init.method, "GET");
+    } else if (spec.operation.kind === "send_message") {
+      assert.equal(call.url, "https://fenn.chat/api/v1/messages");
+      assert.equal(call.init.method, "POST");
+      assert.equal(call.init.body, JSON.stringify(inputs[spec.name] ?? {}));
     } else {
-      assert.equal(call.url, `https://fenn.chat/api/v1/tools/${spec.serverName}`);
+      assert.equal(call.url, `https://fenn.chat/api/v1/tools/${spec.operation.serverName}`);
       assert.equal(call.init.method, "POST");
       assert.equal(call.init.body, JSON.stringify(inputs[spec.name] ?? {}));
     }
@@ -95,6 +114,10 @@ test("invalid input is rejected locally with isError and no network access", asy
     ["fenn_get_calendar_events", { mode: "soon" }],
     ["fenn_get_conversation_messages", { conversation_id: "has space" }],
     ["fenn_me", { anything: 1 }],
+    ["fenn_send_message", { conversation_id: "c1" }],
+    ["fenn_send_message", { conversation_id: "c1", text: "" }],
+    ["fenn_send_message", { conversation_id: "c1", text: "x".repeat(4001) }],
+    ["fenn_send_message", { conversation_id: "c1", text: "hi", idempotency_key: "bad key" }],
   ];
   for (const [name, args] of cases) {
     const result = await client.callTool({ name, arguments: args });
@@ -220,6 +243,35 @@ test("a 401 invalidates the cached token so rotation takes effect on the next ca
   assert.deepEqual(seen, [`Bearer ${FAKE_TOKEN}`, `Bearer ${FAKE_TOKEN_2}`]);
   seen = [];
   await client.close();
+});
+
+test("a read-only token calling fenn_send_message gets rotate guidance; conflict and writes_disabled are explained", async () => {
+  const cases: Array<[number, Record<string, unknown>, RegExp]> = [
+    [
+      403,
+      { error: "insufficient_scope", message: "This token cannot send messages" },
+      /read-only[\s\S]*Read & send messages[\s\S]*fenn-mcp rotate/,
+    ],
+    [
+      409,
+      { error: "conflict", message: "idempotency_key was already used for a different message" },
+      /idempotency_key/,
+    ],
+    [503, { error: "writes_disabled" }, /temporarily disabled; reads still work/],
+  ];
+  for (const [status, body, expected] of cases) {
+    const { fetchImpl, calls } = stubFetch(status, body);
+    const { client } = await connect({ keychain: new MemoryCredentialProvider(FAKE_TOKEN), fetch: fetchImpl });
+    const result = await client.callTool({
+      name: "fenn_send_message",
+      arguments: { conversation_id: "c1", text: "hi" },
+    });
+    assert.equal(result.isError, true, `status ${status}`);
+    assert.match(text(result), expected);
+    assert.equal(calls[0]?.url, "https://fenn.chat/api/v1/messages");
+    assertNoSecret(JSON.stringify(result), FAKE_TOKEN);
+    await client.close();
+  }
 });
 
 test("routeFetch helper serves per-path responses", async () => {

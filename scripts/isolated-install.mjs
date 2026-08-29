@@ -76,8 +76,8 @@ const transport = new StdioClientTransport({
 await client.connect(transport);
 const { tools } = await client.listTools();
 await client.close();
-if (tools.length !== 7) throw new Error(`installed server exposes ${tools.length} tools`);
+if (tools.length !== 8) throw new Error(`installed server exposes ${tools.length} tools`);
 
 process.stdout.write(
-  `Isolated install of ${pack.name}@${pack.version} passed: CLI works, doctor is redacted, server exposes 7 tools.\n`,
+  `Isolated install of ${pack.name}@${pack.version} passed: CLI works, doctor is redacted, server exposes 8 tools.\n`,
 );

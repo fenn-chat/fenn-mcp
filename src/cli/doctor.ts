@@ -65,7 +65,12 @@ export interface DoctorReport {
     error: string | null;
   };
   fennMe: FennMeStatus;
-  fennMeDetail: { scope: string | null; locationAvailable: boolean | null; retryAfterSeconds: number | null };
+  fennMeDetail: {
+    scope: string | null;
+    locationAvailable: boolean | null;
+    canSend: boolean | null;
+    retryAfterSeconds: number | null;
+  };
   remediation: string[];
 }
 
@@ -162,7 +167,7 @@ export async function collectDoctorReport(deps: CommandDeps, options: DoctorOpti
       error: null,
     },
     fennMe: "not_configured",
-    fennMeDetail: { scope: null, locationAvailable: null, retryAfterSeconds: null },
+    fennMeDetail: { scope: null, locationAvailable: null, canSend: null, retryAfterSeconds: null },
     remediation: [],
   };
 
@@ -282,6 +287,7 @@ export async function collectDoctorReport(deps: CommandDeps, options: DoctorOpti
       next = applyFennMeResult(report);
       next.fennMeDetail.scope = summary.scope;
       next.fennMeDetail.locationAvailable = summary.locationAvailable;
+      next.fennMeDetail.canSend = summary.canSend;
     } catch (error) {
       next = applyFennMeResult(report, error);
     }
@@ -304,7 +310,7 @@ export function formatDoctorText(report: DoctorReport): string {
     }${report.registration.present ? ` — pinned: ${report.registration.pinnedVersion ?? "n/a"}, matches this version: ${yesNo(report.registration.matchesPinned)}` : ""}`,
     `Claude connection status: ${report.registration.claudeStatus ?? "n/a"}`,
     `MCP server starts: ${yesNo(report.server.starts)}${report.server.toolCount !== null ? ` — tools: ${report.server.toolCount}/${FENN_TOOL_COUNT} (exact: ${yesNo(report.server.exactlySevenTools)})` : ""}`,
-    `Direct fenn_me: ${report.fennMe}${report.fennMeDetail.scope ? ` (scope ${report.fennMeDetail.scope}, location data ${report.fennMeDetail.locationAvailable ? "available" : "not reported"})` : ""}`,
+    `Direct fenn_me: ${report.fennMe}${report.fennMeDetail.scope ? ` (scope ${report.fennMeDetail.scope}, location data ${report.fennMeDetail.locationAvailable ? "available" : "not reported"}, can send messages: ${yesNo(report.fennMeDetail.canSend)})` : ""}`,
   ];
   if (report.remediation.length) lines.push("Remediation:", ...report.remediation.map((item) => `- ${item}`));
   return lines.join("\n");

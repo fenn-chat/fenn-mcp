@@ -15,7 +15,7 @@ Keep the integration read-only. Never commit a real Fenn token, API response, us
 
 | Directory | Responsibility |
 | --- | --- |
-| `src/api/` | Fenn HTTP client and the seven tool specs (JSON Schema literals mirroring the v1 contract) |
+| `src/api/` | Fenn HTTP client and the eight tool specs (JSON Schema literals mirroring the v1 contract; the send is a fixed route, not a manifest tool) |
 | `src/tools/`, `src/server.ts` | Tool registration on an `McpServer`; transport-agnostic so another transport can reuse it |
 | `src/serve.ts` | stdio transport wiring; stdout is protocol-only, diagnostics go to stderr |
 | `src/credentials/` | `CredentialProvider` interface, `@napi-rs/keyring` implementation, `FENN_TOKEN` override, resolution order |
@@ -41,7 +41,7 @@ Useful environment variables while developing: `FENN_MCP_KEYRING=disabled` (neve
 3. Review the diff for private paths or data.
 4. Update the literals in `src/api/schemas.ts` and run `npm test`; `schemas.test.ts` fails until they match.
 
-The seventh tool, `fenn_me`, is a fixed empty-input `GET /api/v1/me` tool and is tested separately.
+`fenn_me` (`GET /api/v1/me`) and `fenn_send_message` (`POST /api/v1/messages`) are fixed routes the manifest never lists; their literals are tested separately.
 
 ## Pull requests
 

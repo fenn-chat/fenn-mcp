@@ -1,7 +1,7 @@
 {
   "name": "@fenn-chat/mcp-server",
-  "version": "0.1.0",
-  "description": "Read-only Fenn MCP server for Claude Code and other stdio MCP clients: location, conversations, messages, and calendars.",
+  "version": "0.2.0",
+  "description": "Fenn MCP server for Claude Code and other stdio MCP clients: read location, conversations, messages, and calendars; send messages with an explicitly minted send token.",
   "type": "module",
   "license": "MIT",
   "author": "Fenn",
