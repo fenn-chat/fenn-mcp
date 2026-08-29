@@ -6,6 +6,18 @@ Give Claude Code access to your Fenn location, conversations, messages, and cale
 npx @fenn-chat/mcp-server@0.2.0 setup
 ```
 
+## Get the Fenn app and a token
+
+You need the Fenn iOS app and a remote-access token from it:
+
+1. Download **Fenn — Family Organizer** from the App Store: <https://apps.apple.com/app/id6761315757>, and sign in with your phone number.
+2. In the app, open your **Profile** and tap **Remote access**.
+3. Tap **+ Create token** and name it (for example "Claude on my laptop"). Where your app version offers the choice, pick **Read-only** or **Read & send messages** (older versions mint read-only tokens).
+4. Copy the token — it is shown **once**. Deleting it in that list revokes access immediately.
+5. Run the setup command above and paste the token into its masked prompt.
+
+## What setup does
+
 Setup explains what Claude will be able to do, asks for your Fenn token in a masked prompt, checks it with Fenn, stores it in your operating-system credential store, registers the server with Claude Code (user scope, pinned to this exact version), and verifies that Claude can start it and see all eight tools. The token never appears on the command line, in shell history, in logs, in MCP responses, or in Claude's configuration files.
 
 Then, in Claude Code, try:
@@ -43,7 +55,7 @@ A token minted as **Read-only** (`account.read`) lets Claude see everything you 
 
 - Claude Code 2.0 or later (tested with 2.1.251) for the one-command setup. Other stdio MCP clients work too; see [Other clients](docs/OTHER_CLIENTS.md).
 - Node.js 22.22.3 or later; Node 22 and 24 LTS are tested.
-- A Fenn account with Remote access: create and delete tokens in **Fenn → Profile → Remote access → + Create token**, choosing **Read-only** or **Read & send messages**. The token is shown once, never expires, and deleting it in Fenn revokes access immediately. You can have up to ten tokens.
+- A Fenn account with Remote access: [get the app](https://apps.apple.com/app/id6761315757) and create or delete tokens in **Fenn → Profile → Remote access → + Create token**, choosing **Read-only** or **Read & send messages** where offered. The token is shown once, never expires, and deleting it in Fenn revokes access immediately. You can have up to ten tokens.
 - A credential store: macOS Keychain (tested), Windows Credential Manager (supported by the prebuilt binary, not yet tested), or a Linux Secret Service such as GNOME Keyring or KWallet.
 
 ## How the token is stored
